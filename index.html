@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Magnificent Seven Explorer</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom Parallax & Object Animations */
+        @keyframes bob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+        @keyframes wind-sway {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(2deg); }
+        }
+        .bobbing-bubble {
+            animation: bob 3s ease-in-out infinite;
+        }
+        .pulse-effect::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 4px solid currentColor;
+            animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        .swaying-tree {
+            transform-origin: bottom center;
+            animation: wind-sway 6s ease-in-out infinite;
+        }
+        /* Custom scrollbar behavior for the horizontal game track */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex flex-col overflow-hidden select-none">
+
+    <header class="bg-slate-800/90 backdrop-blur-md border-b border-slate-700 p-4 flex justify-between items-center z-10 shadow-lg">
+        <div class="flex items-center space-x-3">
+            <div class="bg-amber-500 text-slate-900 w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl shadow-md shadow-amber-500/20">7</div>
+            <div>
+                <h1 class="text-lg md:text-xl font-black tracking-wide bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent">THE MAGNIFICENT SEVEN</h1>
+                <p class="text-xs text-slate-400 font-medium">Trinidad & Tobago Heritage Explorer</p>
+            </div>
+        </div>
+        <div class="text-right hidden sm:block">
+            <span class="text-xs text-slate-400 block uppercase tracking-wider font-semibold">Location</span>
+            <span id="hud-location" class="text-amber-400 font-bold transition-all duration-300">Maraval Road</span>
+        </div>
+    </header>
+
+    <div id="start-screen" class="fixed inset-0 bg-slate-950/95 z-50 flex items-center justify-center p-4">
+        <div class="max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 text-center shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-10 -left-10 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-orange-500/10 rounded-full blur-3xl"></div>
+            
+            <h2 class="text-3xl md:text-5xl font-black mb-4 text-white">Stroll Down Heritage Road</h2>
+            <p class="text-slate-400 mb-6 text-sm md:text-base leading-relaxed">
+                Step back into 1904. Journey down Maraval Road along the Queen's Park Savannah to explore the magnificent architectural marvels of Trinidad and Tobago. Walk the road, discover rich hidden histories, and experience structural legacies.
+            </p>
+            <button onclick="startGame()" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black px-8 py-4 rounded-xl shadow-lg shadow-orange-500/20 transform hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer text-lg tracking-wide uppercase">
+                Start Your Journey <i class="fas fa-play ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <main class="flex-1 relative overflow-hidden flex flex-col justify-end bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-100">
+        
+        <div class="absolute inset-x-0 top-12 flex justify-around opacity-40 pointer-events-none">
+            <i class="fas fa-cloud text-white text-5xl transform translate-x-10 animate-pulse"></i>
+            <i class="fas fa-cloud text-white text-7xl hidden md:block"></i>
+            <i class="fas fa-cloud text-white text-4xl -translate-x-20"></i>
+        </div>
+
+        <div class="absolute inset-x-0 bottom-40 h-24 pointer-events-none z-0 overflow-hidden opacity-80">
+            <div class="absolute bottom-2 left-[15%] text-slate-700/60 font-semibold text-xs swaying-tree"><i class="fas fa-horse-head mr-1"></i> Polo Match in Progress</div>
+            <div class="absolute bottom-0 left-[45%] text-emerald-800/40 text-4xl swaying-tree"><i class="fas fa-tree"></i></div>
+            <div class="absolute bottom-0 left-[75%] text-emerald-800/40 text-5xl swaying-tree"><i class="fas fa-tree"></i></div>
+        </div>
+
+        <div id="game-track" class="w-full overflow-x-auto hide-scrollbar scroll-smooth relative flex-1 flex items-end pb-32">
+            <div class="flex items-end space-x-16 px-[50vw] relative min-w-max h-full">
+                
+                <div id="b-1" class="building-node w-72 md:w-96 bg-gradient-to-b from-red-800 to-red-950 border-4 border-red-700 rounded-t-2xl shadow-2xl p-6 text-white flex flex-col justify-between relative transition-all duration-300 h-[65%] hover:border-amber-400">
+                    <div class="absolute -top-10 left-4 bg-red-600 border-2 border-white px-3 py-1 rounded-full font-bold shadow-md">1</div>
+                    <div>
+                        <h3 class="font-black text-xl tracking-tight text-amber-300">Queen's Royal College</h3>
+                        <p class="text-xs text-red-200 mt-1 uppercase font-bold tracking-widest"><i class="fas fa-clock mr-1"></i> Clock Tower Landmark</p>
+                    </div>
+                    <div class="border-t border-red-700/60 pt-4 flex justify-between items-center">
+                        <span class="text-xs text-red-300">German Renaissance Style</span>
+                        <span class="bg-white/10 px-2 py-1 rounded text-[10px] font-mono">Built 1904</span>
+                    </div>
+                </div>
+
+                <div id="b-2" class="building-node w-72 md:w-96 bg-gradient-to-b from-stone-100 to-stone-300 border-4 border-stone-400 rounded-t-2xl shadow-2xl p-6 text-slate-800 flex flex-col justify-between relative transition-all duration-300 h-[55%] hover:border-amber-500">
+                    <div class="absolute -top-10 left-4 bg-stone-500 border-2 border-white text-white px-3 py-1 rounded-full font-bold shadow-md">2</div>
+                    <div>
+                        <h3 class="font-black text-xl tracking-tight text-emerald-800">Hayes Court</h3>
+                        <p class="text-xs text-stone-600 mt-1 uppercase font-bold tracking-widest"><i class="fas fa-home mr-1"></i> Anglican Residence</p>
+                    </div>
+                    <div class="border-t border-stone-400/60 pt-4 flex justify-between items-center">
+                        <span class="text-xs text-stone-600">French Ironwork & Slates</span>
+                        <span class="bg-black/10 px-2 py-1 rounded text-[10px] font-mono">Built 1910</span>
+                    </div>
+                </div>
+
+                <div id="b-3" class="building-node w-72 md:w-96 bg-gradient-to-b from-emerald-50 to-emerald-200 border-4 border-emerald-300 rounded-t-2xl shadow-2xl p-6 text-slate-800 flex flex-col justify-between relative transition-all duration-300 h-[58%] hover:border-amber-500">
+                    <div class="absolute -top-10 left-4 bg-emerald-500 border-2 border-white text-white px-3 py-1 rounded-full font-bold shadow-md">3</div>
+                    <div>
+                        <h3 class="font-black text-xl tracking-tight text-emerald-900">Mille Fleurs</h3>
+                        <p class="text-xs text-emerald-700 mt-1 uppercase font-bold tracking-widest"><i class="fas fa-seedling mr-1"></i> Thousand Flowers</p>
+                    </div>
+                    <div class="border-t border-emerald-300/60 pt-4 flex justify-between items-center">
+                        <span class="text-xs text-emerald-700">French Provincial Style</span>
+                        <span class="bg-black/10 px-2 py-1 rounded text-[10px] font-mono">Built 1904</span>
+                    </div>
+                </div>
+
+                <div id="b-4" class="building-node w-72 md:w-96 bg-gradient-to-b from-amber-800 to-amber-950 border-4 border-amber-700 rounded-t-2xl shadow-2xl p-6 text-white flex flex-col justify-between relative transition-all duration-300 h-[62%] hover:border-amber-400">
+                    <div class="absolute -top-10 left-4 bg-amber-600 border-2 border-white px-3 py-1 rounded-full font-bold shadow-md">4</div>
+                    <div>
+                        <h3 class="font-black text-xl tracking-tight text-amber-300">Ambard’s House / Roomor</h3>
+                        <p class="text-xs text-amber-200 mt-1 uppercase font-bold tracking-widest"><i class="fas fa-gavel mr-1"></i> Private Property</p>
+                    </div>
+                    <div class="border-t border-amber-700/60 pt-4 flex justify-between items-center">
+                        <span class="text-xs text-amber-300">French Baroque Architecture</span>
+                        <span class="bg-white/10 px-2 py-1 rounded text-[10px] font-mono">Built 1904</span>
+                    </div>
+                </div>
+
+                <div id="b-5" class="building-node w-72 md:w-96 bg-gradient-to-b from-rose-700 to-rose-900 border-4 border-rose-600 rounded-t-2xl shadow-2xl p-6 text-white flex flex-col justify-between relative transition-all duration-300 h-[60%] hover:border-amber-400">
+                    <div class="absolute -top-10 left-4 bg-rose-500 border-2 border-white px-3 py-1 rounded-full font-bold shadow-md">5</div>
+                    <div>
+                        <h3 class="font-black text-xl tracking-tight text-rose-100">Archbishop’s Palace</h3>
+                        <p class="text-xs text-rose-200 mt-1 uppercase font-bold tracking-widest"><i class="fas fa-gothic mr-1"></i> Moorish Design</p>
+                    </div>
+                    <div class="border-t border-rose-600/60 pt-4 flex justify-between items-center">
+                        <span class="text-xs text-rose-200">Indian-Islamic Arches</span>
+                        <span class="bg-white/10 px-2 py-1 rounded text-[10px] font-mono">Built 1903</span>
+                    </div>
+                </div>
+
+                <div id="b-6" class="building-node w-72 md:w-96 bg-gradient-to-b from-slate-50 to-slate-200 border-4 border-slate-300 rounded-t-2xl shadow-2xl p-6 text-slate-800 flex flex-col justify-between relative transition-all duration-300 h-[64%] hover:border-amber-500">
+                    <div class="absolute -top-10 left-4 bg-slate-500 border-2 border-white text-white px-3 py-1 rounded-full font-bold shadow-md">6</div>
+                    <div>
+                        <h3 class="font-black text-xl tracking-tight text-slate-900">White Hall (Rosenweg)</h3>
+                        <p class="text-xs text-slate-600 mt-1 uppercase font-bold tracking-widest"><i class="fas fa-shield-halved mr-1"></i> WWII Headquarters</p>
+                    </div>
+                    <div class="border-t border-slate-300/60 pt-4 flex justify-between items-center">
+                        <span class="text-xs text-slate-600">Barbados Coral Limestone</span>
+                        <span class="bg-black/10 px-2 py-1 rounded text-[10px] font-mono">Built 1904</span>
+                    </div>
+                </div>
+
+                <div id="b-7" class="building-node w-72 md:w-96 bg-gradient-to-b from-zinc-700 to-zinc-900 border-4 border-zinc-600 rounded-t-2xl shadow-2xl p-6 text-white flex flex-col justify-between relative transition-all duration-300 h-[68%] hover:border-amber-400">
+                    <div class="absolute -top-10 left-4 bg-zinc-500 border-2 border-white px-3 py-1 rounded-full font-bold shadow-md">7</div>
+                    <div>
+                        <h3 class="font-black text-xl tracking-tight text-amber-300">Stollmeyer’s Castle</h3>
+                        <p class="text-xs text-zinc-300 mt-1 uppercase font-bold tracking-widest"><i class="fas fa-fort-awesome mr-1"></i> Killarney Fortress</p>
+                    </div>
+                    <div class="border-t border-zinc-600/60 pt-4 flex justify-between items-center">
+                        <span class="text-xs text-zinc-300">Scottish Balmoral Model</span>
+                        <span class="bg-white/10 px-2 py-1 rounded text-[10px] font-mono">Built 1904</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="absolute inset-x-0 bottom-0 h-32 bg-slate-800 border-t-8 border-amber-500 flex flex-col justify-between p-4 z-10 shadow-[0_-10px_30px_rgba(0,0,0,0.3)]">
+            
+            <div class="absolute -top-14 left-1/2 transform -translate-x-1/2 w-11/12 max-w-md">
+                <button id="explore-prompt" onclick="openExploreMode()" class="hidden w-full bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400 text-slate-950 font-black px-6 py-3 rounded-xl shadow-xl animate-bounce text-center tracking-wider uppercase cursor-pointer border-2 border-white">
+                    <i class="fas fa-map-marker-alt mr-2"></i> Stop & Explore <span id="prompt-building-name" class="underline">Building</span>
+                </button>
+            </div>
+
+            <div class="w-full h-1 border-t-2 border-dashed border-slate-600 my-auto"></div>
+
+            <div class="flex justify-between items-center max-w-md mx-auto w-full mt-2">
+                <button onclick="moveTrack('left')" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 w-14 h-12 rounded-xl flex items-center justify-center text-xl font-bold shadow active:scale-95 transition-all cursor-pointer">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="text-center">
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Navigation Controls</p>
+                    <p class="text-xs text-slate-300 hidden sm:block">Use Desktop Arrow Keys or Screen Buttons</p>
+                </div>
+                <button onclick="moveTrack('right')" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 w-14 h-12 rounded-xl flex items-center justify-center text-xl font-bold shadow active:scale-95 transition-all cursor-pointer">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="player-avatar" class="absolute bottom-28 left-1/2 transform -translate-x-1/2 z-20 transition-all duration-300">
+            <div class="w-10 h-10 bg-amber-400 rounded-full border-2 border-slate-900 shadow-xl flex items-center justify-center text-slate-900 font-black text-sm">
+                <i class="fas fa-walking text-lg"></i>
+            </div>
+            <div class="w-4 h-2 bg-slate-950/40 rounded-full blur-xs mx-auto mt-0.5"></div>
+        </div>
+    </main>
+
+    <div id="explore-modal" class="fixed inset-0 bg-slate-950/95 z-40 hidden flex-col p-4 md:p-8 overflow-y-auto">
+        
+        <div class="flex justify-between items-center mb-6 max-w-5xl mx-auto w-full">
+            <div>
+                <span id="explore-index" class="text-xs font-bold uppercase tracking-widest text-amber-400">Building Discovery</span>
+                <h2 id="explore-title" class="text-2xl md:text-4xl font-black text-white mt-1">Building Title</h2>
+            </div>
+            <button onclick="closeExploreMode()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white w-12 h-12 rounded-xl flex items-center justify-center shadow transition-all cursor-pointer">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 max-w-5xl mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+            
+            <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 h-80 md:h-[450px] flex flex-col justify-center items-center relative overflow-hidden shadow-inner">
+                <div class="absolute inset-0 opacity-5 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                
+                <div id="explore-graphic-card" class="w-full h-full rounded-xl flex flex-col justify-between p-8 relative border border-white/5 shadow-2xl transition-all duration-500">
+                    <span class="text-xs font-mono text-white/30 uppercase tracking-widest">Architectural Survey View</span>
+                    
+                    <div class="absolute inset-0 flex items-center justify-around p-12">
+                        <button onclick="activateFactBubble(1)" class="bobbing-bubble bg-amber-400 hover:bg-amber-300 text-slate-950 w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl shadow-2xl shadow-amber-400/40 cursor-pointer transform hover:scale-110 active:scale-95 transition-all pulse-effect relative">
+                            <i class="fas fa-search-plus"></i>
+                        </button>
+                        <button onclick="activateFactBubble(2)" class="bobbing-bubble bg-orange-400 hover:bg-orange-300 text-slate-950 w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl shadow-2xl shadow-orange-400/40 cursor-pointer transform hover:scale-110 active:scale-95 transition-all pulse-effect relative">
+                            <i class="fas fa-search-plus"></i>
+                        </button>
+                    </div>
+
+                    <div class="text-right">
+                        <i class="fas fa-landmark text-white/10 text-9xl absolute bottom-4 right-4 pointer-events-none"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl h-full flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center space-x-2 text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Historical Data Feed</span>
+                    </div>
+                    <div id="fact-placeholder" class="text-slate-500 italic text-sm py-8 text-center h-full flex items-center justify-center">
+                        Click on one of the floating exploration hot-spots on the building map to unlock its historic fact file.
+                    </div>
+                    <div id="fact-content" class="hidden space-y-4">
+                        <h4 id="fact-title" class="text-xl font-bold text-white tracking-tight border-b border-slate-800 pb-2">Fact Title</h4>
+                        <p id="fact-body" class="text-slate-300 text-sm md:text-base leading-relaxed">Fact body tidbit text container go here dynamically.</p>
+                    </div>
+                </div>
+
+                <div id="tts-panel" class="hidden mt-6 pt-4 border-t border-slate-800">
+                    <button onclick="speakFactText()" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-400 hover:text-amber-300 border border-slate-700 font-bold px-4 py-3 rounded-xl flex items-center justify-center space-x-2 transition-all cursor-pointer active:scale-[0.99]">
+                        <i id="tts-icon" class="fas fa-volume-up"></i>
+                        <span id="tts-label">Read Fact Aloud</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Immersive Historic Structural Fact Database Engine Mapping Data Structure
+        const historicData = {
+            1: {
+                title: "Queen's Royal College (QRC)",
+                bgClass: "from-red-800 to-red-950",
+                bubbles: {
+                    1: {
+                        title: "The German Renaissance Clock Tower",
+                        fact: "The striking clock tower is reminiscent of German Renaissance architecture. Its chimes have been a staple sound of the Queen's Park Savannah since 1904!"
+                    },
+                    2: {
+                        title: "The Main Structure & Alumni Legacy",
+                        fact: "Built using local limestone and bricks imported from England, this school has produced some of Trinidad's greatest scholars, including Dr. Eric Williams and VS Naipaul."
+                    }
+                }
+            },
+            2: {
+                title: "Hayes Court",
+                bgClass: "from-stone-600 to-stone-800",
+                bubbles: {
+                    1: {
+                        title: "The Verandah Ironwork",
+                        fact: "Notice the French-style ironwork on the verandah! This building was constructed in 1910 as the official residence for the Anglican Bishop of Trinidad."
+                    },
+                    2: {
+                        title: "The Climate Resilient Roof",
+                        fact: "The Scottish-imported slates on the roof were designed to withstand the tropical weather while keeping the interior cool."
+                    }
+                }
+            },
+            3: {
+                title: "Mille Fleurs",
+                bgClass: "from-emerald-800 to-emerald-950",
+                bubbles: {
+                    1: {
+                        title: "The Loving Meaning Behind The Name",
+                        fact: "Mille Fleurs means 'A Thousand Flowers.' It was built in 1904 as a gift from Dr. Enrique Prada to his wife, who loved gardening."
+                    },
+                    2: {
+                        title: "Intricate Caribbean Fretwork Carvings",
+                        fact: "This building features exquisite French Provincial architecture, famous for its intricate, lace-like woodwork called 'fretwork'."
+                    }
+                }
+            },
+            4: {
+                title: "Ambard’s House / Roomor",
+                bgClass: "from-amber-800 to-amber-950",
+                bubbles: {
+                    1: {
+                        title: "The Imported Italian Marble Towers",
+                        fact: "This French Baroque-style mansion is the only one of the seven that remains private family property. It features gorgeous marble imported directly from Italy."
+                    },
+                    2: {
+                        title: "The Local Hardwood Gables",
+                        fact: "Constructed entirely of local hardwood like purpleheart and poui, making it incredibly sturdy despite its delicate appearance."
+                    }
+                }
+            },
+            5: {
+                title: "Archbishop’s Palace",
+                bgClass: "from-rose-800 to-rose-950",
+                bubbles: {
+                    1: {
+                        title: "The Distinct Moorish Arches",
+                        fact: "Look closely at the doors and windows. This building features distinct Indian-Islamic (Moorish) architecture, built in 1903 by the fifth Roman Catholic Archbishop."
+                    },
+                    2: {
+                        title: "The Structural Timber Walls",
+                        fact: "The walls are made of red bricks and New Zealand pine, creating a stunning contrast against the green Savannah grass."
+                    }
+                }
+            },
+            6: {
+                title: "White Hall (Rosenweg)",
+                bgClass: "from-slate-700 to-slate-900",
+                bubbles: {
+                    1: {
+                        title: "The Barbados Stone Facade",
+                        fact: "This massive building was constructed using white coral limestone quarried right here in Barbados! It was originally a private home called 'Rosenweg'."
+                    },
+                    2: {
+                        title: "World War II Strategic Historical Use",
+                        fact: "During World War II, it served as the headquarters for the United States Armed Forces stationed in Trinidad."
+                    }
+                }
+            },
+            7: {
+                title: "Stollmeyer’s Castle (Killarney)",
+                bgClass: "from-zinc-700 to-zinc-900",
+                bubbles: {
+                    1: {
+                        title: "The Scottish Balmoral Style Turrets",
+                        fact: "This building looks like a European fortress! It was modeled after a wing of Balmoral Castle in Scotland and features dramatic stone turrets."
+                    },
+                    2: {
+                        title: "The First Residential Roof of St. Clair",
+                        fact: "The castle was the very first house built in the St. Clair residential area, completed in 1904 by Charles Stollmeyer."
+                    }
+                }
+            }
+        };
+
+        let currentActiveBuildingId = null;
+        let currentActiveSpeechUtterance = null;
+        const gameTrack = document.getElementById('game-track');
+        const explorePrompt = document.getElementById('explore-prompt');
+        const promptBuildingName = document.getElementById('prompt-building-name');
+        const hudLocation = document.getElementById('hud-location');
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            checkProximityToBuildings();
+        }
+
+        // Horizontal Parallax Track Positioning Navigation Input Handler Logic
+        function moveTrack(direction) {
+            const step = 160; 
+            if (direction === 'left') {
+                gameTrack.scrollLeft -= step;
+            } else {
+                gameTrack.scrollLeft += step;
+            }
+            // Delay buffer to handle tracking check calculations smoothly
+            setTimeout(checkProximityToBuildings, 150);
+        }
+
+        // Map Keyboard Controls Hook Event Hook
+        window.addEventListener('keydown', (e) => {
+            if (document.getElementById('start-screen').classList.contains('hidden') && 
+                document.getElementById('explore-modal').classList.contains('hidden')) {
+                if (e.key === 'ArrowLeft') moveTrack('left');
+                if (e.key === 'ArrowRight') moveTrack('right');
+                if (e.key === 'Enter' && currentActiveBuildingId !== null) openExploreMode();
+            }
+        });
+
+        // Continuous Intersection Position Calculation System Engine Logic
+        function checkProximityToBuildings() {
+            const nodes = document.querySelectorAll('.building-node');
+            const viewportCenter = window.innerWidth / 2;
+            let currentInFocus = null;
+
+            nodes.forEach(node => {
+                const rect = node.getBoundingClientRect();
+                const nodeCenter = rect.left + (rect.width / 2);
+                
+                // Track if node center rests near central focus zone window alignment thresholds
+                if (Math.abs(nodeCenter - viewportCenter) < 160) {
+                    currentInFocus = node.id.split('-')[1];
+                }
+            });
+
+            if (currentInFocus) {
+                currentActiveBuildingId = parseInt(currentInFocus);
+                const data = historicData[currentActiveBuildingId];
+                promptBuildingName.textContent = data.title;
+                hudLocation.textContent = data.title;
+                explorePrompt.classList.remove('hidden');
+            } else {
+                currentActiveBuildingId = null;
+                explorePrompt.classList.add('hidden');
+                hudLocation.textContent = "Maraval Road";
+            }
+        }
+
+        // Listener anchor pipeline tracking manual user touch gestures
+        gameTrack.addEventListener('scroll', checkProximityToBuildings);
+
+        // Core Immersive Transition Scene Operations Panel Open Sequence
+        function openExploreMode() {
+            if (currentActiveBuildingId === null) return;
+            
+            const data = historicData[currentActiveBuildingId];
+            
+            // Populate Modal Fields
+            document.getElementById('explore-title').textContent = data.title;
+            document.getElementById('explore-index').textContent = `Building Structure #${currentActiveBuildingId} of 7`;
+            
+            const graphicCard = document.getElementById('explore-graphic-card');
+            graphicCard.className = `w-full h-full rounded-xl flex flex-col justify-between p-8 relative border border-white/5 shadow-2xl transition-all duration-500 bg-gradient-to-b ${data.bgClass}`;
+
+            // Reset Sub-Fact Card UI
+            document.getElementById('fact-placeholder').classList.remove('hidden');
+            document.getElementById('fact-content').classList.add('hidden');
+            document.getElementById('tts-panel').classList.add('hidden');
+            
+            // Interrupt pre-existing audio threads safely
+            cancelTextToSpeech();
+
+            // Open Modal Panel
+            document.getElementById('explore-modal').classList.remove('hidden');
+            document.getElementById('explore-modal').classList.add('flex');
+        }
+
+        function closeExploreMode() {
+            cancelTextToSpeech();
+            document.getElementById('explore-modal').classList.add('hidden');
+            document.getElementById('explore-modal').classList.remove('flex');
+        }
+
+        // Fact Bubbles Event Activation Selection Function
+        function activateFactBubble(bubbleIndex) {
+            if (!currentActiveBuildingId) return;
+            
+            const bubbleData = historicData[currentActiveBuildingId].bubbles[bubbleIndex];
+            
+            document.getElementById('fact-placeholder').classList.add('hidden');
+            document.getElementById('fact-content').classList.remove('hidden');
+            document.getElementById('tts-panel').classList.remove('hidden');
+            
+            document.getElementById('fact-title').textContent = bubbleData.title;
+            document.getElementById('fact-body').textContent = bubbleData.fact;
+
+            // Reset TTS module layout safely 
+            cancelTextToSpeech();
+        }
+
+        // Web Speech API Synthesis Processing Wrapper
+        function speakFactText() {
+            const factTitle = document.getElementById('fact-title').textContent;
+            const factBody = document.getElementById('fact-body').textContent;
+            const combinedText = `${factTitle}. ${factBody}`;
+
+            const ttsLabel = document.getElementById('tts-label');
+            const ttsIcon = document.getElementById('tts-icon');
+
+            if (window.speechSynthesis.speaking) {
+                // If currently executing speech processing loops, handle click event as cancel operation
+                cancelTextToSpeech();
+                return;
+            }
+
+            currentActiveSpeechUtterance = new SpeechSynthesisUtterance(combinedText);
+            
+            currentActiveSpeechUtterance.onstart = () => {
+                ttsLabel.textContent = "Stop Reading";
+                ttsIcon.className = "fas fa-stop-circle text-rose-400 animate-pulse";
+            };
+
+            currentActiveSpeechUtterance.onend = () => {
+                resetTTSButtonUI();
+            };
+
+            currentActiveSpeechUtterance.onerror = () => {
+                resetTTSButtonUI();
+            };
+
+            window.speechSynthesis.speak(currentActiveSpeechUtterance);
+        }
+
+        function cancelTextToSpeech() {
+            if (window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+            }
+            resetTTSButtonUI();
+        }
+
+        function resetTTSButtonUI() {
+            const ttsLabel = document.getElementById('tts-label');
+            const ttsIcon = document.getElementById('tts-icon');
+            if(ttsLabel && ttsIcon) {
+                ttsLabel.textContent = "Read Fact Aloud";
+                ttsIcon.className = "fas fa-volume-up";
+            }
+        }
+    </script>
+</body>
+</html>
